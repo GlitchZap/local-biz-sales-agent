@@ -22,6 +22,9 @@ Scoring arithmetic (93 = A); dedupe by place_id, by phone + similar name, and by
 1. **Rubric override.** A business with a FUNCTIONAL WEBSITE scored 50 (= C) from reputation and contact points alone, so it is now capped at Low unless a strong upsell is flagged.
 2. **Empty-URL source dedupe** (see 12).
 
+## Global update (11 Dec 2026), automated
+The skill now asks for the location and works in any country. New tests (all pass): a USD CRM with `$` formatting; a US lead keyed by `zip_code`; dedupe of `+1 (512) 555-0147` vs `512-555-0147`; INR packages not applied outside India; the `--country` filter; and an old CRM with a "PIN Code" column and no Country column upgraded in place and still deduping. No live research was run outside India.
+
 ## Not tested
 - Browser-based research (Google Maps pages, Instagram, Justdial). This is the recommended path, but it wasn't exercised.
 - Google Drive / Sheets round-trip, Gmail drafts and scheduled follow-up reminders. These are documented in `references/integrations.md` and need your authorisation.

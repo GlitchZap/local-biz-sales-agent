@@ -13,7 +13,7 @@ MAPS = "https://www.google.com/maps/place/?q=place_id:TESTPLACE1"
 
 def lead(**kw):
     base = {"business_name": "Test Bakery", "city": "Bengaluru", "neighbourhood": "HSR Layout",
-            "category": "Bakery", "pin_code": "560102", "phone_number": "+91 90000 00001",
+            "category": "Bakery", "country": "India", "pin_code": "560102", "phone_number": "+91 90000 00001",
             "google_maps_url": MAPS, "instagram_url": "https://www.instagram.com/testbakery/",
             "google_rating": 4.5, "review_count": 320, "website_status": "SOCIAL MEDIA ONLY",
             "opportunity_strength": "strong", "activity": "active", "social_activity": "active",
@@ -100,7 +100,39 @@ def main():
 
     # backups made; charts present in the saved file
     assert len(list((d / "backups").glob("*.xlsx"))) >= 8
-    assert sum("charts/chart" in n for n in zipfile.ZipFile(p).namelist()) == 3
+    assert sum("charts/chart" in n for n in zipfile.ZipFile(p).namelist()) == 4
+
+    # --- global: another country + currency, zip_code alias, country filter
+    us = str(d / "us.xlsx")
+    crm.init(us, "USD")
+    r = crm.upsert(us, [lead(business_name="Joe's Barbers", country="USA", city="Austin", pin_code=None,
+                             zip_code="78701", phone_number="+1 (512) 555-0147", google_maps_url="",
+                             suggested_package="booking", estimated_development_price="$1,500–3,000 (local rates)")])
+    r2 = crm.upsert(us, [lead(business_name="Joes Barbers", country="USA", city="Austin", pin_code=None,
+                              zip_code="78701", phone_number="512-555-0147", google_maps_url="")])
+    assert r2[0][0] == r[0][0], (r, r2)  # same phone ignoring +1 / formatting
+    wbu = load_workbook(us)
+    hu = crm.header_map(wbu["Master Leads"])
+    rowu = crm.rows_of(wbu["Master Leads"])[0]
+    assert rowu["Postal Code"] == "78701" and rowu["Country"] == "USA"
+    assert rowu["Estimated Development Price"].startswith("$1,500")  # INR packages not applied outside India
+    crm.deal(us, r[0][0], deal_status="Won", value=2000)
+    assert '"$"' in load_workbook(us)["Master Leads"].cell(2, hu["Deal Value"]).number_format
+    assert [x["Lead ID"] for x in crm.query(us, country="usa")] == [r[0][0]]
+    assert crm.query(p, country="usa") == []
+
+    # --- migration: an old CRM with "PIN Code" and no Country column still works
+    old = str(d / "old.xlsx")
+    crm.init(old)
+    wo = load_workbook(old); ws_o = wo["Master Leads"]
+    hm_o = crm.header_map(ws_o)
+    ws_o.cell(1, hm_o["Postal Code"]).value = "PIN Code"
+    ws_o.delete_cols(hm_o["Country"])
+    wo.save(old)
+    crm.upsert(old, [lead()])
+    ho = crm.header_map(load_workbook(old)["Master Leads"])
+    assert "Postal Code" in ho and "Country" in ho and "PIN Code" not in ho
+    assert crm.upsert(old, [lead()])[0][2].startswith("updated")
     print(f"ALL TESTS PASSED ({p})")
     return p
 

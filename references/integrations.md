@@ -10,7 +10,7 @@
 Claude's workspace is per-conversation, so **the persistent copy must live with you**. Options, best first:
 1. **A folder on your computer** connected to the Claude desktop app ("Add folder"). Claude reads and writes `website_sales_crm.xlsx` there directly. The most seamless option.
 2. **Attach the file** at the start of each sales session; Claude sends back the updated file. Simple, but you must keep the latest copy.
-3. **Google Drive** (connector): store the .xlsx in Drive; Claude downloads → updates with crm.py → uploads a new revision. Not tested in the build session. Verify with one lead before relying on it. Converting to native Google Sheets loses nothing in the formulas used (COUNTIF/COUNTIFS/SUMIF), but crm.py works on .xlsx, so keep the master as .xlsx and use Sheets only as a view, or accept a download/convert step each session.
+3. **Google Drive / OneDrive / Dropbox** (connector): store the .xlsx in Drive; Claude downloads → updates with crm.py → uploads a new revision. Not tested in the build session. Verify with one lead before relying on it. Converting to native Google Sheets loses nothing in the formulas used (COUNTIF/COUNTIFS/SUMIF), but crm.py works on .xlsx, so keep the master as .xlsx and use Sheets only as a view, or accept a download/convert step each session.
 
 `backups/` next to the CRM holds a timestamped copy before every write. Keep it in the same synced folder.
 

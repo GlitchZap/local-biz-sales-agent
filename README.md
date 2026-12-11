@@ -1,10 +1,12 @@
 # Local Biz Sales Agent
 
-**An AI-agent skill that finds Indian local businesses that need a website, verifies and researches them, writes personalised outreach, and runs your website-sales pipeline in an Excel CRM.**
+**An AI-agent skill that finds local businesses in any city or country that need a website, verifies and researches them, writes personalised outreach, and runs your website-sales pipeline in an Excel CRM.**
 
 Built for independent web developers and small agencies. You type:
 
 > *"Find 30 salons in Koramangala, Bangalore, that don't have websites."*
+> *"Find 20 cafés in Shoreditch, London, with no website."*
+> *"Find plumbers without websites."* → *"Which area and city should I search, and in which country?"*
 
 …and the agent discovers businesses, checks whether they really lack a website, gathers public contact details, reviews and competitors, scores each lead, drafts WhatsApp/email/DM/call scripts, and saves everything, with source links, into a spreadsheet you can work from. When you start contacting owners, the same CRM tracks messages, follow-ups, quotations, deals and revenue.
 
@@ -45,19 +47,22 @@ It is a native [Claude Agent Skill](https://docs.claude.com/en/docs/agents-and-t
 
 | Stage | What the agent does |
 |---|---|
-| **Discover** | Searches a city/locality/category (Google Maps/Places, browser, Justdial, Sulekha, IndiaMART, magicpin, Zomato/Swiggy, Practo…) and over-collects candidates |
-| **Filter** | Drops chains, franchises, hotel outlets and closed businesses (e.g. Naturals, Green Trends, Lakmé) |
+| **Locate** | Asks for area, city and country if you didn't give them (and disambiguates names like Cambridge or Hyderabad); then picks the currency, outreach language, local directories and outreach rules for that market |
+| **Discover** | Searches a city/locality/category with Google Maps/Places, a browser and the country's own directories (Justdial/Sulekha in India, Yelp/BBB in the US, Yell/Checkatrade in the UK, Gelbe Seiten in Germany, Yellow Pages AU, Dubizzle in the UAE…) and over-collects candidates |
+| **Filter** | Drops chains, franchises, hotel outlets and closed businesses |
 | **Verify website** | Runs an 8-step check (name, name + locality, name + city, name + phone, Maps listing, Instagram/Facebook bio, directories, opening the site) and assigns one of 7 statuses with a confidence level and written evidence |
 | **Research** | Public phone/email (each with a source URL), all profile links, rating and reviews, services/products, prices, hours, review themes, 2–3 local competitors |
-| **Analyse** | Website opportunity, recommended site type, pages and features, booking/WhatsApp/payment/SEO angles, complexity, package and INR price range |
+| **Analyse** | Website opportunity, recommended site type, pages and features, booking/WhatsApp/payment/SEO angles, complexity, package and a price range in the local currency |
 | **Score** | Transparent 100-point model → Priority A / B / C / Low, plus four sub-scores |
 | **Outreach** | Six personalised drafts per lead: WhatsApp, email, Instagram DM, call script, follow-up 1, follow-up 2 |
-| **CRM** | Saves to a 7-sheet Excel workbook with clickable links, dedupe, backups and a live dashboard; then tracks outreach, follow-ups, quotations, deals and revenue |
+| **CRM** | Saves to a 7-sheet Excel workbook (one currency per CRM: INR, USD, GBP, EUR, AED…) with clickable links, dedupe, backups and a live dashboard; then tracks outreach, follow-ups, quotations, deals and revenue |
 
 All of it is driven by natural language:
 
 ```
 Find 20 salons in Chennai with public phone numbers.
+Find dentists in Austin, Texas with outdated websites.
+Find 15 restaurants in Dubai Marina that only have Instagram.
 Find restaurants in HSR Layout with Instagram but no website.
 Show all Priority A prospects I haven't contacted.
 Generate WhatsApp messages for the top 10 prospects.
@@ -66,10 +71,12 @@ Show follow-ups due today.
 Update ABC Salon: owner is interested and wants a quotation.
 Mark LB-00012 as Deal Won for ₹15,000.
 Export all Bangalore prospects to Excel.
+Show my UK leads with a public email.
 Show my monthly sales pipeline.
 ```
 
 ### Design principles
+- **Ask, never assume, the location.** No country is the default; the market decides the sources, rules, language and currency.
 - **Never fabricate.** No guessed phones, emails, Instagram handles or URLs. Missing data is written as `Not Publicly Available` / `Not Found`, and every contact detail carries a source URL in the *Sources & Verification* sheet.
 - **"No website found" is a finding, not a fact.** Every lead has a status, the evidence and a confidence level.
 - **Facts and analysis are kept apart.** Researched facts live in their own columns; the agent's judgement (opportunity, pitch) lives in others.
@@ -113,17 +120,18 @@ local-biz-sales-agent/
 ├── TESTING.md                       # live + automated test report
 ├── LICENSE
 ├── references/
+│   ├── markets.md                   # location questions, per-country directories, outreach norms & laws, currency, pricing
 │   ├── research-methodology.md      # discovery sources, verification checklist, contact & link rules, competitors
 │   ├── lead-scoring.md              # 100-point model, sub-scores, overrides, known limits
-│   ├── outreach.md                  # templates, tone rules, Indian outreach compliance
-│   ├── pricing.md                   # packages, INR ranges, add-ons, maintenance
+│   ├── outreach.md                  # templates, tone rules, channel choice
+│   ├── pricing.md                   # India default packages (INR), add-ons, maintenance
 │   ├── crm-schema.md                # sheets, lead JSON format, CLI reference
 │   └── integrations.md              # persistence options, data sources, Gmail/reminders
 ├── scripts/
 │   ├── crm.py                       # the CRM CLI (Python 3.9+, openpyxl)
 │   └── test_crm.py                  # self-test, synthetic data
 └── assets/
-    ├── website_sales_crm_template.xlsx   # empty 7-sheet CRM
+    ├── website_sales_crm_template.xlsx   # empty 7-sheet CRM (INR; `crm.py init --currency` for others)
     └── example_lead.json                 # one complete SYNTHETIC lead showing every key
 ```
 
@@ -269,17 +277,17 @@ A typical week:
 
 | Sheet | Contents |
 |---|---|
-| **1. Master Leads** | One row per business, 60 columns: identity, contacts, all links, description, rating/reviews, website status, evidence and confidence, competitor summary, opportunity, recommended type/pages/features, pitch, score, priority, estimated price, and sales tracking (outreach status, first contact, next follow-up, quotation, deal status, deal value, notes), plus the score breakdown and disqualifier. The business name links to Google Maps. |
+| **1. Master Leads** | One row per business, 61 columns (incl. City, Country, Postal Code): identity, contacts, all links, description, rating/reviews, website status, evidence and confidence, competitor summary, opportunity, recommended type/pages/features, pitch, score, priority, estimated price, and sales tracking (outreach status, first contact, next follow-up, quotation, deal status, deal value, notes), plus the score breakdown and disqualifier. The business name links to Google Maps. |
 | **2. Detailed Business Research** | Services, products, customer segments, USP, pricing, promotions, booking/ordering/delivery, review themes, digital presence, missing features, opportunity analysis, complexity, package, pricing justification, maintenance, sales angle, and **the 6 outreach drafts** |
 | **3. Business Links Directory** | Clickable Google Maps, GBP, Instagram, Facebook, LinkedIn, YouTube, website, WhatsApp, Justdial, IndiaMART, Sulekha, reviews, contact page, gallery and logo links; missing ones are marked `Not Found` |
 | **4. Competitor Research** | 2–3 competitors per lead with links, ratings, website features and gap analysis |
 | **5. Sales Pipeline** | Append-only event log: every message, reply, follow-up and deal change is one row. History is never overwritten |
 | **6. Sources & Verification** | Every fact with its source name, URL, verification status, date and confidence |
-| **7. Dashboard** | Live formulas: totals, website-status breakdown, A/B/C/Low counts, phone/email availability, contacted, interested, follow-ups due, quotations, won/lost, deal value, collected revenue, plus 3 charts (by city, locality, category) |
+| **7. Dashboard** | Live formulas: totals, website-status breakdown, A/B/C/Low counts, phone/email availability, contacted, interested, follow-ups due, quotations, won/lost, deal value, collected revenue, plus 4 charts (by country, city, locality, category) |
 
-Quality features: frozen headers, filters on every sheet, dropdown validation for statuses, colour-coded priorities, overdue follow-ups in red, duplicate-name warnings, `dd-mmm-yyyy` dates, ₹ formatting, unique Lead IDs (`LB-00001`), and automatic backups.
+Quality features: frozen headers, filters on every sheet, dropdown validation for statuses, colour-coded priorities, overdue follow-ups in red, duplicate-name warnings, `dd-mmm-yyyy` dates, currency formatting (₹/$/£/€…), unique Lead IDs (`LB-00001`), and automatic backups.
 
-**Duplicate detection:** same Google Maps place → same lead; same phone **and** a similar name → same lead; same normalised name + PIN code → same lead. A very similar name at the same PIN is added but flagged *"possible duplicate of LB-…"*.
+**Duplicate detection:** same Google Maps place → same lead; same phone **and** a similar name → same lead; same normalised name + postal code (same country) → same lead. Phones are compared ignoring country codes and formatting. A very similar name at the same postal code is added but flagged *"possible duplicate of LB-…"*.
 
 ---
 
@@ -326,11 +334,25 @@ Messages are short, friendly and specific to the business. They never claim a vi
 
 The agent **never sends anything itself**. It drafts the text (or a Gmail draft if you connect Gmail), and you send it. Opt-outs are logged with `--status "Opted Out"`, which closes the lead and stops all follow-ups.
 
-India-specific notes, not legal advice: TRAI's commercial-communication rules (DND/NCPR) restrict unsolicited commercial calls and SMS; WhatsApp's Business policies require opt-in for business-initiated messages, and bulk cold messaging gets numbers banned; the DPDP Act 2023 is why the CRM stores only publicly published *business* contacts with their sources, and why you should delete a lead's data on request.
+Outreach rules differ a lot by country, so the agent picks the channel that's normal locally and runs a fresh check of the current rules before the first messages in a new country. Starting points from [`references/markets.md`](references/markets.md) (not legal advice):
+
+| Market | Usual channel | Watch out for |
+|---|---|---|
+| India | WhatsApp, phone | TRAI DND rules for calls/SMS, WhatsApp opt-in policy, DPDP Act 2023 |
+| USA | Email, phone | CAN-SPAM (opt-out, address); TCPA (no cold marketing texts) |
+| Canada | Email, phone | CASL: consent needed (implied only in narrow cases) |
+| UK | Email, phone | PECR: sole traders need consent; TPS/CTPS for calls |
+| EU | Phone, contact forms | GDPR + national rules; e.g. Germany expects consent even for B2B email |
+| Australia | Email, phone | Spam Act 2003, Do Not Call Register |
+| UAE / GCC | WhatsApp, phone | TDRA marketing rules |
+
+Everywhere: one-to-one only, publicly listed *business* contacts only, honour opt-outs, and delete a lead's data on request.
 
 ---
 
 ## Pricing estimates
+
+The built-in table is for India (INR). In any other country the agent researches current local rates from 3+ sources, proposes a 5-tier table in the local currency for you to confirm, and uses that ([`markets.md` §5](references/markets.md)).
 
 | Package | INR | Typical fit |
 |---|---|---|
@@ -347,9 +369,9 @@ These are starting assumptions, not market data: calibrate them to what you actu
 ## CLI reference
 
 ```bash
-python scripts/crm.py --crm CRM.xlsx init
+python scripts/crm.py --crm CRM.xlsx init [--currency INR|USD|GBP|EUR|AED|AUD|...]
 python scripts/crm.py --crm CRM.xlsx upsert leads.json
-python scripts/crm.py --crm CRM.xlsx query [--priority A] [--city Chennai] [--locality HSR] [--category salon]
+python scripts/crm.py --crm CRM.xlsx query [--priority A] [--city Chennai] [--country India] [--locality HSR] [--category salon]
     [--status Interested] [--not-contacted] [--due] [--has-phone] [--has-email] [--has-instagram]
     [--min-reviews 100] [--website "NO WEBSITE,SOCIAL MEDIA ONLY"] [--discovered 2026-12-11]
     [--limit 10] [--format table|json]
@@ -372,14 +394,14 @@ Lead JSON format (only `business_name` is required): see [`references/crm-schema
 ```bash
 python scripts/test_crm.py
 ```
-This covers scoring arithmetic, all three dedupe paths, history preservation on research refresh, outreach and deal logging, follow-up counting, query filters, opt-outs, won-deal value and revenue on the dashboard, filtered export with correct hyperlinks, backups and charts.
+This covers scoring arithmetic, all three dedupe paths, history preservation on research refresh, outreach and deal logging, follow-up counting, query filters, opt-outs, won-deal value and revenue on the dashboard, filtered export with correct hyperlinks, backups and charts, a USD CRM with US phone/ZIP dedupe, and automatic upgrade of older CRMs.
 
 A live test against real businesses in Koramangala (Bengaluru) and Anna Nagar (Chennai) is documented in [`TESTING.md`](TESTING.md), including what passed, what was only partly tested, and two bugs found and fixed.
 
 ---
 
 ## Limitations
-- Research quality depends on your agent's tools. Plain web search is noisy for small Indian businesses; a browser (Google Maps, Instagram, Justdial) gives much better verification.
+- Research quality depends on your agent's tools. Plain web search is noisy for small local businesses; a browser (Google Maps, Instagram, Justdial) gives much better verification.
 - Most small businesses publish no email, so expect "Not Publicly Available" often.
 - Google Maps data may lack a website field even when a site exists, which is why every lead is verified separately.
 - One search typically yields far fewer qualified leads than candidates: in testing, top results skewed toward chains.
@@ -389,7 +411,8 @@ A live test against real businesses in Koramangala (Bengaluru) and Anna Nagar (C
 ## Customising
 - **Scoring weights:** `score()` in `scripts/crm.py` (keep `references/lead-scoring.md` in sync).
 - **Prices:** `PACKAGES` in `scripts/crm.py`.
-- **Cities, categories, tone, language:** edit `SKILL.md` and `references/outreach.md`.
+- **Markets:** add or refine a country in `references/markets.md` (directories, channels, rules, pricing).
+- **Tone, language, templates:** `references/outreach.md`.
 - **New columns:** add them to the lists at the top of `crm.py`; the lead JSON key is the snake_case of the column name.
 
 PRs and issues are welcome.
@@ -397,4 +420,4 @@ PRs and issues are welcome.
 ## License & disclaimer
 [MIT](LICENSE) © 2026 Aayush Kumar.
 
-This tool collects only publicly available business information and drafts messages for a human to review and send. You are responsible for complying with website terms of service, TRAI regulations, WhatsApp/Meta policies, the DPDP Act and any other applicable law. Nothing here is legal advice.
+This tool collects only publicly available business information and drafts messages for a human to review and send. You are responsible for complying with website terms of service, platform policies (e.g. WhatsApp/Meta) and the marketing and privacy laws of every country you prospect in (e.g. TRAI/DPDP in India, CAN-SPAM/TCPA in the US, CASL in Canada, PECR/GDPR in the UK/EU, the Spam Act in Australia). Nothing here is legal advice.

@@ -6,7 +6,8 @@
 - Say "I couldn't find a website", not "you don't have a website". In emails add "if you already have one, please ignore this".
 - One ask: "would you like to see a free concept?". Don't send prices in the first message.
 - Include an easy out ("reply 'no thanks' and I won't follow up") in email and in the 2nd follow-up.
-- Write in English by default; offer a Hindi/Tamil/Kannada/Telugu version if the user asks or the business's own posts use that language.
+- Write in English by default; also draft in the business's own language (Hindi, Tamil, Spanish, German, Arabic…) if its listings/posts use it, and let the user choose.
+- Use the channel that is normal in the market (`markets.md` §3): WhatsApp in India/GCC/LatAm, email or phone in the US/UK/AU, contact forms where cold email needs consent (e.g. Germany). Skip the messages the market's rules don't allow (e.g. no cold texts in the US).
 
 ## The six pieces stored per lead (`outreach` object in the lead JSON)
 `whatsapp`, `email_subject`, `email_body`, `instagram_dm`, `call_script`, `followup_1` (send after ~3 days without reply), `followup_2` (after ~7 more days; the last one: close politely).
@@ -30,7 +31,10 @@
 - With a Gmail connector you may create **drafts**; send only on explicit approval of that draft.
 - After the user says they sent something: `crm.py log <lead> WhatsApp "<text>"`. This sets the next follow-up date to +3 days unless told otherwise.
 
-## Compliance notes for India (not legal advice; the user should check current rules)
+## Compliance
+Country-by-country starting points are in `markets.md` §3. Before the first outreach in a country, run one fresh web search for its current rules. Not legal advice; the user is responsible.
+
+### Example: India
 - **Calls/SMS:** TRAI's commercial-communication rules (TCCCPR) restrict unsolicited commercial calls/SMS to numbers on the DND/NCPR registry, and they are enforced on telemarketing. Keep calls one-to-one and low volume, identify yourself, and stop at the first "no".
 - **WhatsApp:** Meta's WhatsApp Business policies require opt-in for business-initiated messages via the WhatsApp Business Platform/API. Bulk unsolicited messages from a personal or Business-app number get reported and banned. Send individually, and never use broadcast lists to cold leads.
 - **Personal data (DPDP Act 2023):** store only publicly published business contact details, keep source URLs (the CRM does), delete a lead's contact data if the owner asks, and never scrape or store personal numbers of staff or reviewers.

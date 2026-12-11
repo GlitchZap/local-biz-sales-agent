@@ -1,4 +1,6 @@
-# Website pricing (INR)
+# Website pricing: India defaults (INR)
+
+For any other country, follow `markets.md` §5: research local rates, get the user's OK, and put the range in each lead's `estimated_development_price`. crm.py auto-fills the table below only in an INR CRM.
 
 These are **starting assumptions for an individual developer in Indian metros**. They are not market data. Calibrate them against what you actually close. To change them, edit `PACKAGES` in `scripts/crm.py`, and the CRM's "Estimated Development Price" follows. Estimated prices are never written to Deal Value: only `crm.py deal --value` sets that.
 

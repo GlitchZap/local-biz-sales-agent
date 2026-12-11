@@ -1,18 +1,20 @@
 # CRM schema and CLI reference
 
 ## Sheets (all linked by Lead ID `LB-00001`, …)
-1. **Master Leads**: one row per business. Every column the user specified, plus the score breakdown, Disqualifier and Last Researched. Business Name links to Google Maps. Priority is colour-coded; overdue follow-ups are red; a duplicate name+PIN typed by hand turns orange. Dropdowns validate Website/Outreach/Quotation/Deal status.
+1. **Master Leads**: one row per business. Every column the user specified, plus the score breakdown, Disqualifier and Last Researched. Business Name links to Google Maps. Priority is colour-coded; overdue follow-ups are red; a duplicate name + postal code typed by hand turns orange. Dropdowns validate Website/Outreach/Quotation/Deal status.
 2. **Detailed Business Research**: long-form research, opportunity analysis, and the six outreach drafts.
 3. **Business Links Directory**: every profile link, clickable; missing = "Not Found".
 4. **Competitor Research**: many rows per lead.
 5. **Sales Pipeline**: an append-only event log (each message, reply and deal change = one row). History is never overwritten.
 6. **Sources & Verification**: one row per fact with its source URL, status, date and confidence.
-7. **Dashboard**: live formulas plus 3 charts, rebuilt on every write.
+7. **Dashboard**: live formulas plus 4 charts (by country, city, locality, category), rebuilt on every write.
+
+The CRM's currency is stored in the workbook and used for ₹/$/£… formatting and dashboard labels. Older CRMs (PIN Code, no Country) are upgraded automatically on first use.
 
 Sales columns (Outreach Status, First Contact Date, Next Follow-up Date, Quotation Status, Deal Status, Deal Value, Notes) are only changed by `log`/`deal` or by the user. `upsert` never touches them, and Notes only get appended.
 
 ## Lead JSON (input to `upsert`)
-A list of objects. Keys are the snake_case of the column names (`"Google Maps URL"` → `google_maps_url`); Title Case keys are also accepted. Only `business_name` is required. Plus these evidence/scoring keys:
+A list of objects. Always set `city`, `country` and `postal_code` (`pin_code` / `zip_code` / `postcode` are accepted too). Keys are the snake_case of the column names (`"Google Maps URL"` → `google_maps_url`); Title Case keys are also accepted. Only `business_name` is required. Plus these evidence/scoring keys:
 - `opportunity_strength` strong|moderate|weak · `activity` active|unclear|closed · `social_activity` active|inactive|"" · `establishment_year` · `branches` · `disqualifier` (text) · `suggested_package` starter|business|booking|catalogue|ecommerce
 - `outreach`: {whatsapp, email_subject, email_body, instagram_dm, call_script, followup_1, followup_2}
 - `competitors`: [{competitor_name, competitor_address, competitor_google_maps_url, competitor_website, competitor_instagram, google_rating, review_count, website_features, design_observations, gap_vs_prospect}]
@@ -22,13 +24,13 @@ A list of objects. Keys are the snake_case of the column names (`"Google Maps UR
 
 See `assets/example_lead.json`.
 
-**Dedupe:** same Maps place_id → same lead; same phone **and** similar name → same lead; same normalised name + PIN → same lead. A very similar name at the same PIN → added, but reported as "possible duplicate of LB-…" so you can check.
+**Dedupe:** same Maps place_id → same lead; same phone **and** similar name → same lead; same normalised name + postal code (in the same country) → same lead. Phones are compared on their last 8 digits, so `+1 (512) 555-0147` = `512-555-0147`. A very similar name at the same postal code → added, but reported as "possible duplicate of LB-…" so you can check.
 
 ## CLI
 ```
-python scripts/crm.py --crm CRM.xlsx init
+python scripts/crm.py --crm CRM.xlsx init [--currency INR|USD|GBP|EUR|AED|AUD|...]   # one currency per CRM
 python scripts/crm.py --crm CRM.xlsx upsert leads.json
-python scripts/crm.py --crm CRM.xlsx query [--priority A] [--city Chennai] [--locality "HSR"] [--category salon]
+python scripts/crm.py --crm CRM.xlsx query [--priority A] [--city Chennai] [--country India] [--locality "HSR"] [--category salon]
         [--status Interested] [--not-contacted] [--due] [--has-phone] [--has-email] [--has-instagram]
         [--min-reviews 100] [--website "NO WEBSITE,SOCIAL MEDIA ONLY"] [--discovered 2026-12-11]
         [--limit 10] [--format json]

@@ -2,18 +2,18 @@
 
 ## 1. Discovery: tool order
 
-Use the first that's available in the session; combine when one is thin.
+Use the first that's available in the session; combine when one is thin. Country-specific directories are in `markets.md` §2.
 
 1. **Places / Maps search tool** (e.g. a `places_search` tool). Query `"<category> <locality> <city>"` plus 1–2 variants ("unisex salon", "beauty parlour"). Returns name, address, rating, review count, phone, place_id and hours. **It usually has no website field**, so never treat a missing one as "no website".
 2. **Browser on Google Maps** (built-in browser / Claude in Chrome). Search the same query, scroll the result list, and open each listing: the listing shows the website button, phone and photos. Don't bypass CAPTCHAs; if Maps blocks, fall back.
-3. **Web search + directory pages**: Justdial, Sulekha, IndiaMART (manufacturers/traders), magicpin, Zomato/Swiggy Dineout/EazyDiner (food), Practo (clinics), Fresha-style booking sites (salons). Live test: general web search returns noisy chain/aggregator results for small businesses, so prefer a browser when available.
+3. **Web search + the country's directory pages** (`markets.md` §2, e.g. Justdial/Sulekha in India, Yelp/BBB in the US, Yell/Checkatrade in the UK). Live test: general web search returns noisy chain/aggregator results for small businesses, so prefer a browser when available.
 
 Over-collect about 2× the requested count. Ranking by "popular" surfaces chains first (live test: Green Trends, Naturals, Vurve, Limelite dominated Anna Nagar salon results), so query with locality-specific terms and skip chains.
 
 ## 2. Filter before researching deeply
 
 Exclude, or keep with a `disqualifier` if the user wants to see them:
-- National/regional chains and franchises (Naturals, Green Trends, Lakmé, Toni&Guy, Domino's …). A chain-like store locator on the brand domain gives it away.
+- National/regional chains and franchises (e.g. Naturals, Green Trends, Lakmé in India; Supercuts, Starbucks, Domino's anywhere). A chain-like store locator on the brand domain gives it away.
 - Outlets inside hotels or malls run by a group (live test: The Verandah = Grand Mercure).
 - Permanently closed listings, or no review activity for 12+ months.
 - Businesses whose category rarely buys websites (street stalls, very small kirana shops) unless the user asked for them.
@@ -28,7 +28,7 @@ Run the searches; record what you checked in `verification_evidence`.
 4. Name + phone number (catches sites the Maps listing doesn't link).
 5. Google Business Profile / Maps listing: is there a "Website" button? Where does it point?
 6. Instagram / Facebook bio link: often the only place a site is linked. Linktree/Instagram/WhatsApp catalogue links are **not** websites.
-7. Directory pages (Justdial/Sulekha/IndiaMART): their "website" field.
+7. The country's directory pages (`markets.md` §2): their "website" field.
 8. If a URL is found, open it: does it load? Is it the same business (address/phone match)? Is it current?
 
 | Status | When |
@@ -47,14 +47,14 @@ Confidence: **High** = all 8 checks done and consistent; **Medium** = 4–7 chec
 
 ## 4. Contacts
 
-- Phone: Maps/GBP first, then the business's own Instagram/Facebook, then directories. Record each source. Justdial often shows a masked/virtual number (08xxxx with extension): note it as "directory virtual number", not as the business phone.
-- Email: own website contact page, Instagram/Facebook "Email" button, IndiaMART/Justdial. Most small Indian businesses publish none, so "Not Publicly Available" is normal and is no reason to guess `info@`.
+- Phone: Maps/GBP first, then the business's own Instagram/Facebook, then directories. Store it in international format (+CC …). Record each source. Directories can show tracking numbers instead of the real one (in India, Justdial often shows a masked/virtual number (08xxxx with extension): note it as "directory virtual number", not as the business phone).
+- Email: own website contact page, Instagram/Facebook "Email" button, directory listings. Many small businesses (most in India) publish none, so "Not Publicly Available" is normal and is no reason to guess `info@`.
 - Contact person: only if publicly listed as owner/manager on their own pages or a press release. Never infer from reviewer names.
 - Contact verification: Verified (2+ sources agree), Single source, Conflicting. Put it in the `sources` entries.
 
 ## 5. Links (all must be actually seen)
 
-Maps link: `https://www.google.com/maps/place/?q=place_id:<PLACE_ID>` (documented Google format) or the listing URL copied from the browser. Instagram/Facebook/YouTube/LinkedIn: the profile URL you opened. WhatsApp: `https://wa.me/91XXXXXXXXXX` only when a number is published as WhatsApp. Reviews link: the Maps reviews URL copied from the browser.
+Maps link: `https://www.google.com/maps/place/?q=place_id:<PLACE_ID>` (documented Google format) or the listing URL copied from the browser. Instagram/Facebook/YouTube/LinkedIn: the profile URL you opened. WhatsApp: `https://wa.me/<country code><number>` (digits only) only when a number is published as WhatsApp. Reviews link: the Maps reviews URL copied from the browser.
 
 ## 6. Reputation & business facts
 

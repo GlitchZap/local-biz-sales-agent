@@ -6,7 +6,6 @@
   "city": "Bengaluru",
   "neighbourhood": "HSR Layout 5th Block",
   "full_address": "43, 4th B Cross Rd, beside Tipsy Bull, KHB Colony, 5th Block, HSR Layout Industrial Layout, HSR Layout, Bengaluru, Karnataka 560095",
-  "pin_code": "560095",
   "phone_number": "+91 90000 00000",
   "google_maps_url": "https://www.google.com/maps/place/?q=place_id:EXAMPLE_PLACE_ID",
   "other_links": "https://www.eazydiner.com/bengaluru/marco-polo-cafe-koramangala-south-bengaluru-674075",
@@ -126,6 +125,8 @@
   "branches": "1",
   "contact_page_url": "",
   "photo_gallery_url": "",
-  "logo_image_url": ""
+  "logo_image_url": "",
+  "country": "India",
+  "postal_code": "560095"
  }
 ]

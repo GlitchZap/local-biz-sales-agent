@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Local-business website-sales CRM: the .xlsx workbook IS the database.
+"""Local-business website-sales CRM (any country): the .xlsx workbook IS the database.
 
 Commands (run `python crm.py -h`):
-  init      create an empty 7-sheet CRM workbook
+  init      create an empty 7-sheet CRM workbook (--currency INR|USD|GBP|EUR|...)
   upsert    add/update leads from a JSON file (dedupes, scores, never touches sales history)
   log       record an outreach interaction (appends to Sales Pipeline, updates lead status)
   deal      update quotation / deal status / value / revenue for a lead
@@ -25,7 +25,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 # ---------------------------------------------------------------- schema
 MASTER = ["Lead ID", "Discovery Date", "Business Name", "Category", "Subcategory", "City",
-    "Neighbourhood", "Full Address", "PIN Code", "Phone Number", "Alternate Phone", "Email",
+    "Country", "Neighbourhood", "Full Address", "Postal Code", "Phone Number", "Alternate Phone", "Email",
     "Alternate Email", "Public Contact Person", "Google Maps URL", "Google Business Profile URL",
     "Official Website URL", "Instagram URL", "Facebook URL", "LinkedIn URL", "YouTube URL",
     "WhatsApp URL", "Justdial URL", "IndiaMART URL", "Sulekha URL", "Other Links",
@@ -86,7 +86,7 @@ DEAL_STATUSES = ["Open", "Quotation Sent", "Negotiating", "Won", "Lost"]
 QUOTE_STATUSES = ["Not Sent", "Requested", "Sent", "Accepted", "Rejected"]
 NA, NF = "Not Publicly Available", "Not Found"
 
-PACKAGES = {  # INR ranges; see references/pricing.md for justification
+PACKAGES = {  # INR ranges (India defaults); other markets: agent supplies estimated_development_price
     "starter": ("Starter (1-3 pages)", 8000, 15000),
     "business": ("Business (5-7 pages)", 15000, 35000),
     "booking": ("Business + Booking/Enquiry", 30000, 60000),
@@ -98,7 +98,42 @@ HFONT = Font(name="Arial", bold=True, color="FFFFFF")
 HFILL = PatternFill("solid", fgColor="1F3864")
 BODY = Font(name="Arial", size=10)
 LINK = Font(name="Arial", size=10, color="0563C1", underline="single")
-DATE_FMT, MONEY_FMT = "dd-mmm-yyyy", '"₹"#,##0'
+DATE_FMT = "dd-mmm-yyyy"
+SYMBOLS = {"INR": "₹", "USD": "$", "GBP": "£", "EUR": "€", "AUD": "A$", "CAD": "C$", "NZD": "NZ$",
+           "SGD": "S$", "AED": "AED ", "JPY": "¥", "ZAR": "R", "BRL": "R$", "MXN": "MX$"}
+
+
+def currency(wb):
+    for prop in wb.custom_doc_props.props:
+        if prop.name == "currency":
+            return prop.value
+    return "INR"  # CRMs created before multi-currency support
+
+
+def money_fmt(cur):
+    return f'"{SYMBOLS.get(cur, cur + " ")}"#,##0'
+
+
+def migrate(wb):
+    """Upgrade older CRMs in place: PIN Code -> Postal Code, add any new columns at the end."""
+    for name, cols in SHEETS.items():
+        if name not in wb.sheetnames:
+            continue
+        ws = wb[name]
+        for c in ws[1]:
+            if c.value == "PIN Code":
+                c.value = "Postal Code"
+        have = header_map(ws)
+        for col in cols:
+            if col not in have:
+                c = ws.cell(1, ws.max_column + 1, col)
+                c.font, c.fill = HFONT, HFILL
+                have[col] = c.column
+    return wb
+
+
+def open_wb(path):
+    return migrate(load_workbook(path))
 
 
 def snake(col):
@@ -144,9 +179,9 @@ def score(lead):
             "Disqualifier": disq}
 
 
-def price(lead):
+def price(lead, cur="INR"):
     key = (lead.get("suggested_package") or "").lower()
-    if key not in PACKAGES:
+    if cur != "INR" or key not in PACKAGES:  # INR table only fits India
         return lead.get("estimated_development_price") or ""
     name, lo, hi = PACKAGES[key]
     return f"{name}: ₹{lo:,}–₹{hi:,}"
@@ -159,8 +194,10 @@ def norm_name(s):
 
 
 def norm_phone(s):
+    # last 8 digits: ignores country code / trunk-prefix differences in any country;
+    # only used together with a similar-name check
     d = re.sub(r"\D", "", s or "")
-    return d[-10:] if len(d) >= 10 else ""
+    return d[-8:] if len(d) >= 8 else ""
 
 
 def place_key(url):
@@ -169,10 +206,11 @@ def place_key(url):
 
 
 def find_dup(rows, lead):
-    """Exact match on Maps place id, phone (+similar name) or name+PIN -> (lead_id, reason).
+    """Exact match on Maps place id, phone (+similar name) or name+postal code -> (lead_id, reason).
     Otherwise (None, [ids of near-duplicates]) so the agent can flag them."""
     pk, ph = place_key(lead.get("google_maps_url")), norm_phone(lead.get("phone_number"))
-    nm, pin = norm_name(lead.get("business_name")), str(lead.get("pin_code") or "")
+    nm, pin = norm_name(lead.get("business_name")), str(lead.get("postal_code") or "").replace(" ", "").upper()
+    country = (lead.get("country") or "").lower()
     possible = []
     for r in rows:
         rn = norm_name(r.get("Business Name"))
@@ -182,9 +220,10 @@ def find_dup(rows, lead):
         if ph and ph == norm_phone(str(r.get("Phone Number") or "")) and \
                 difflib.SequenceMatcher(None, nm, rn).ratio() > 0.5:
             return r["Lead ID"], "same phone"
-        if pin and pin == str(r.get("PIN Code") or ""):
+        same_country = not country or not r.get("Country") or country == str(r["Country"]).lower()
+        if pin and same_country and pin == str(r.get("Postal Code") or "").replace(" ", "").upper():
             if nm == rn:
-                return r["Lead ID"], "same name + PIN"
+                return r["Lead ID"], "same name + postal code"
             if difflib.SequenceMatcher(None, nm, rn).ratio() > 0.85:
                 possible.append(r["Lead ID"])
     return None, possible
@@ -224,7 +263,7 @@ def set_cell(ws, row, col_name, value, hm=None):
     if col_name in DATE_COLS and isinstance(value, (date, datetime)):
         c.number_format = DATE_FMT
     if col_name in MONEY_COLS and isinstance(value, (int, float)):
-        c.number_format = MONEY_FMT
+        c.number_format = money_fmt(currency(ws.parent))
     c.alignment = Alignment(vertical="top", wrap_text=col_name not in URL_COLS)
     return c
 
@@ -249,8 +288,10 @@ def style_sheet(ws, cols):
     ws.row_dimensions[1].height = 32
 
 
-def init(path):
+def init(path, cur="INR"):
+    from openpyxl.packaging.custom import StringProperty
     wb = Workbook()
+    wb.custom_doc_props.append(StringProperty(name="currency", value=cur.upper()))
     wb.remove(wb.active)
     for name, cols in SHEETS.items():
         style_sheet(wb.create_sheet(name), cols)
@@ -271,8 +312,8 @@ def init(path):
     ws.conditional_formatting.add(f"{N}2:{N}5000", FormulaRule(
         formula=[f'AND(${N}2<>"",${N}2<=TODAY(),${D}2<>"Won",${D}2<>"Lost")'],
         fill=PatternFill("solid", fgColor="FFC7CE")))
-    # duplicate-name warning (same name + PIN typed twice by hand)
-    B, PIN = get_column_letter(hm["Business Name"]), get_column_letter(hm["PIN Code"])
+    # duplicate-name warning (same name + postal code typed twice by hand)
+    B, PIN = get_column_letter(hm["Business Name"]), get_column_letter(hm["Postal Code"])
     ws.conditional_formatting.add(f"{B}2:{B}5000", FormulaRule(
         formula=[f'AND(${B}2<>"",COUNTIFS(${B}$2:${B}$5000,${B}2,${PIN}$2:${PIN}$5000,${PIN}2)>1)'],
         fill=PatternFill("solid", fgColor="F8CBAD")))
@@ -315,20 +356,21 @@ OUTREACH_KEYS = {"whatsapp": "WhatsApp Message", "email_subject": "Email Subject
 
 def upsert(path, leads):
     backup(path)
-    wb = load_workbook(path)
+    wb = open_wb(path)
     ws = wb["Master Leads"]
     hm = header_map(ws)
     report = []
     today = date.today()
     for lead in leads:
         lead = norm_keys(lead)
+        lead.setdefault("postal_code", lead.get("pin_code") or lead.get("zip_code") or lead.get("postcode"))
         if not lead.get("business_name"):
             raise ValueError(f"lead without business_name: {lead}")
         rows = rows_of(ws)
         lid, why = find_dup(rows, lead)
         vals = {c: lead.get(snake(c)) for c in MASTER if c not in SALES_FIELDS}
         vals.update(score(lead))
-        vals["Estimated Development Price"] = price(lead)
+        vals["Estimated Development Price"] = price(lead, currency(wb))
         vals["Last Researched"] = today
         if lid:
             row = next(r["_row"] for r in rows if r["Lead ID"] == lid)
@@ -413,7 +455,7 @@ def get_lead(ws, ident):
 def log(path, ident, method, message, response="", summary="", requirements="", next_followup=None,
         outreach_status=None, notes=""):
     backup(path)
-    wb = load_workbook(path)
+    wb = open_wb(path)
     ws = wb["Master Leads"]
     lead = get_lead(ws, ident)
     today = date.today()
@@ -445,7 +487,7 @@ def log(path, ident, method, message, response="", summary="", requirements="", 
 def deal(path, ident, quotation_status=None, deal_status=None, value=None, quotation_amount=None,
          payment_status=None, project_status=None, revenue=None, notes=""):
     backup(path)
-    wb = load_workbook(path)
+    wb = open_wb(path)
     ws = wb["Master Leads"]
     lead = get_lead(ws, ident)
     r = lead["_row"]
@@ -475,10 +517,10 @@ def _d(v):
     return v.date() if isinstance(v, datetime) else v
 
 
-def query(path, priority=None, city=None, locality=None, category=None, status=None,
+def query(path, priority=None, city=None, country=None, locality=None, category=None, status=None,
           not_contacted=False, due=False, has_phone=False, has_email=False, has_instagram=False,
           min_reviews=0, website=None, discovered=None, limit=0):
-    ws = load_workbook(path)["Master Leads"]
+    ws = open_wb(path)["Master Leads"]
     today = date.today()
     out = []
     for r in rows_of(ws):
@@ -486,6 +528,7 @@ def query(path, priority=None, city=None, locality=None, category=None, status=N
         nfd = _d(r.get("Next Follow-up Date"))
         if priority and not g("Priority").upper().startswith(priority.upper()): continue
         if city and city.lower() not in g("City").lower(): continue
+        if country and country.lower() not in g("Country").lower(): continue
         if locality and locality.lower() not in g("Neighbourhood").lower(): continue
         if category and category.lower() not in (g("Category") + " " + g("Subcategory")).lower(): continue
         if status and status.lower() != g("Outreach Status").lower(): continue
@@ -504,7 +547,7 @@ def query(path, priority=None, city=None, locality=None, category=None, status=N
 
 def export(path, out, **filters):
     keep = {r["Lead ID"] for r in query(path, **filters)}
-    wb = load_workbook(path)
+    wb = open_wb(path)
     for name in SHEETS:
         ws = wb[name]
         kept = [r for r in rows_of(ws) if r.get("Lead ID") in keep]
@@ -537,6 +580,7 @@ def build_dashboard(wb):
     if "Dashboard" in wb.sheetnames:
         del wb["Dashboard"]
     d = wb.create_sheet("Dashboard")
+    cur = currency(wb)
     ml = wb["Master Leads"]
     hm = header_map(ml)
 
@@ -569,8 +613,8 @@ def build_dashboard(wb):
         ("Quotations sent", f'=COUNTIF({col("Quotation Status")},"Sent")+COUNTIF({col("Quotation Status")},"Accepted")+COUNTIF({col("Quotation Status")},"Rejected")'),
         ("Deals won", f'=COUNTIF({ds},"Won")'),
         ("Deals lost", f'=COUNTIF({ds},"Lost")'),
-        ("Total won deal value (₹)", f'=SUMIF({ds},"Won",{col("Deal Value")})'),
-        ("Collected revenue (₹)", f"=SUM({rev})"),
+        (f"Total won deal value ({cur})", f'=SUMIF({ds},"Won",{col("Deal Value")})'),
+        (f"Collected revenue ({cur})", f"=SUM({rev})"),
     ]
     for c, t in ((d["A4"], "Metric"), (d["B4"], "Value")):
         c.value, c.font, c.fill = t, HFONT, HFILL
@@ -578,10 +622,10 @@ def build_dashboard(wb):
         d.cell(i, 1, k).font = BODY
         c = d.cell(i, 2, f)
         c.font = BODY
-        c.number_format = MONEY_FMT if "₹" in k else "0"
+        c.number_format = money_fmt(cur) if k.endswith(f"({cur})") else "0"
     rows = rows_of(ml)
     tables, c0 = [], 4
-    for title, field in [("Leads by city", "City"), ("Leads by locality", "Neighbourhood"),
+    for title, field in [("Leads by country", "Country"), ("Leads by city", "City"), ("Leads by locality", "Neighbourhood"),
                          ("Leads by category", "Category")]:
         vals = sorted({str(r.get(field)) for r in rows if r.get(field)}) or ["(none yet)"]
         L = get_column_letter(c0)
@@ -610,7 +654,7 @@ def build_dashboard(wb):
         d.add_chart(ch, f"{get_column_letter(1 + k * 7)}{chart_row}")
     note = d.cell(chart_row + 16, 1, "Legend: in 'Master Leads' you may edit the sales columns (Outreach Status → Notes) "
                   "by hand; research columns are refreshed by the agent. Priority colours: green A, yellow B, "
-                  "orange C, grey Low. Red Next Follow-up = due. Orange Business Name = duplicate name+PIN.")
+                  "orange C, grey Low. Red Next Follow-up = due. Orange Business Name = duplicate name + postal code.")
     note.font = Font(name="Arial", size=9, italic=True)
     d.column_dimensions["A"].width = 34
     d.column_dimensions["B"].width = 12
@@ -634,7 +678,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--crm", default="website_sales_crm.xlsx", help="path to the CRM workbook")
     sp = p.add_subparsers(dest="cmd", required=True)
-    sp.add_parser("init")
+    ini = sp.add_parser("init")
+    ini.add_argument("--currency", default="INR", help="ISO code of the market's currency, e.g. INR, USD, GBP, EUR, AED")
     sp.add_parser("refresh")
     u = sp.add_parser("upsert"); u.add_argument("json_file")
     lg = sp.add_parser("log", help="record an outreach message the USER has sent")
@@ -652,7 +697,7 @@ def main(argv=None):
     for name in ("query", "export"):
         q = sp.add_parser(name)
         if name == "export": q.add_argument("out")
-        for a in ("--priority", "--city", "--locality", "--category", "--status", "--discovered"):
+        for a in ("--priority", "--city", "--country", "--locality", "--category", "--status", "--discovered"):
             q.add_argument(a)
         q.add_argument("--website", help="comma list, e.g. 'NO WEBSITE,SOCIAL MEDIA ONLY'")
         for a in ("--not-contacted", "--due", "--has-phone", "--has-email", "--has-instagram"):
@@ -662,14 +707,14 @@ def main(argv=None):
             q.add_argument("--limit", type=int, default=0)
             q.add_argument("--format", choices=["table", "json"], default="table")
     a = p.parse_args(argv)
-    flt = lambda: {k: getattr(a, k) for k in ("priority", "city", "locality", "category", "status", "not_contacted",
+    flt = lambda: {k: getattr(a, k) for k in ("priority", "city", "country", "locality", "category", "status", "not_contacted",
                    "due", "has_phone", "has_email", "has_instagram", "min_reviews", "website", "discovered")}
     if a.cmd == "init":
         if Path(a.crm).exists():
             sys.exit(f"{a.crm} exists — refusing to overwrite your CRM")
-        init(a.crm); print(f"created {a.crm}")
+        init(a.crm, a.currency); print(f"created {a.crm} (currency {a.currency.upper()})")
     elif a.cmd == "refresh":
-        backup(a.crm); wb = load_workbook(a.crm); build_dashboard(wb); wb.save(a.crm); print("dashboard rebuilt")
+        backup(a.crm); wb = open_wb(a.crm); build_dashboard(wb); wb.save(a.crm); print("dashboard rebuilt")
     elif a.cmd == "upsert":
         data = json.loads(Path(a.json_file).read_text(encoding="utf-8"))
         for lid, name, action, s, pr in upsert(a.crm, data if isinstance(data, list) else [data]):
