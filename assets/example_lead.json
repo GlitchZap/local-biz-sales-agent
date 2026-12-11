@@ -1,0 +1,131 @@
+[
+ {
+  "business_name": "Example Cafe HSR",
+  "category": "Cafe",
+  "subcategory": "Karaoke cafe / casual dining",
+  "city": "Bengaluru",
+  "neighbourhood": "HSR Layout 5th Block",
+  "full_address": "43, 4th B Cross Rd, beside Tipsy Bull, KHB Colony, 5th Block, HSR Layout Industrial Layout, HSR Layout, Bengaluru, Karnataka 560095",
+  "pin_code": "560095",
+  "phone_number": "+91 90000 00000",
+  "google_maps_url": "https://www.google.com/maps/place/?q=place_id:EXAMPLE_PLACE_ID",
+  "other_links": "https://www.eazydiner.com/bengaluru/marco-polo-cafe-koramangala-south-bengaluru-674075",
+  "business_description": "Lively karaoke cafe in HSR Layout 5th Block serving casual food; daily karaoke from 8 PM (per PlateLicker listing).",
+  "products": "Mushroom manchurian, burnt garlic chicken fried rice, veg burger (~₹120), chocolate brownie (per review aggregators)",
+  "services": "Dine-in, daily karaoke",
+  "operating_hours": "Listed 10:30 AM – 11:00 PM daily (yappe.in); another listing says until 11:50 PM — confirm",
+  "price_range": "~₹2,000 for two (EazyDiner)",
+  "google_rating": 4.6,
+  "review_count": 2094,
+  "website_status": "THIRD-PARTY LISTINGS ONLY",
+  "verification_evidence": "Searched exact name + HSR Layout: only directory/aggregator pages (yappe.in, EazyDiner, PlateLicker). Found an unofficial demo site (my-website-rho-pink.vercel.app) using the name but a different address (80 Feet Road) — treated as NOT official; likely another developer's spec site. Instagram/Facebook not yet checked.",
+  "verification_confidence": "Medium",
+  "competitor_summary": "Nearby HSR Layout 5th Block venues Xero Degrees and Yuki Brewhouse have far higher review counts; their own websites not yet verified.",
+  "website_opportunity": "Karaoke nights + menu + table booking are exactly what a one-page site with WhatsApp booking does well; currently customers rely on aggregators that take a cut.",
+  "recommended_website_type": "Restaurant one-pager with events",
+  "recommended_pages": "Home, Menu, Karaoke Nights/Events, Gallery, Book a Table, Location & Hours",
+  "recommended_features": "Digital menu, WhatsApp table booking, karaoke schedule, Google Maps embed, Instagram feed, Google review widget",
+  "personalized_pitch": "Your karaoke nights get a lot of love in reviews, but someone searching 'karaoke HSR Layout' lands on aggregator pages. A simple site with your menu, karaoke schedule and a WhatsApp 'book a table' button would let you take those bookings directly.",
+  "opportunity_strength": "strong",
+  "activity": "active",
+  "social_activity": "active",
+  "suggested_package": "business",
+  "notes": "Someone has already built an unsolicited demo site with this cafe's name — the owner may have been pitched before; lead with the booking flow, not just 'a website'.",
+  "development_complexity": "Low–Medium",
+  "pricing_justification": "5–6 static pages + WhatsApp booking link + menu; no payments.",
+  "maintenance_package": "₹1,000–1,500/month: menu/event updates, hosting, SSL",
+  "positive_themes": "Energetic karaoke atmosphere; friendly, quick service; mushroom manchurian and brownie praised",
+  "common_complaints": "Veg burger described as small (one review)",
+  "current_digital_presence": "Google Business Profile + aggregator listings (EazyDiner, yappe, PlateLicker); no official site found",
+  "missing_features": "Own menu page, direct booking, event calendar",
+  "booking_opportunity": "High — table booking for karaoke nights",
+  "whatsapp_opportunity": "High — click-to-WhatsApp booking",
+  "payment_opportunity": "Low",
+  "seo_opportunity": "'karaoke cafe HSR Layout' searches currently go to aggregators",
+  "sales_angle": "Own the karaoke-night bookings instead of renting them from aggregators",
+  "facts_vs_analysis_note": "Facts: address, phone, rating, review count, listings (sources sheet). Analysis: opportunity, pitch, package.",
+  "outreach": {
+   "whatsapp": "Hi! I came across Example Cafe Cafe while looking at karaoke spots in HSR Layout — the reviews for your karaoke nights are great. I couldn't find your own website though; right now people land on listing apps. I'm a web developer and build simple sites for cafes with the menu, event nights and a WhatsApp 'book a table' button. Would you like to see a quick concept for Example Cafe? No obligation.",
+   "email_subject": "A booking page for Example Cafe Cafe's karaoke nights",
+   "email_body": "Hi,\n\nI found Example Cafe Cafe on Google Maps — 4.6 stars from 2,000+ reviews, and people keep mentioning the karaoke nights.\n\nWhen I searched for the cafe I only found listing sites, not an official website. A simple site with your menu, karaoke schedule and a WhatsApp booking button would let guests book with you directly.\n\nI'm an independent web developer. Happy to share a free one-page concept so you can see what it would look like.\n\nIf you'd rather not hear from me, just reply 'no thanks' and I won't follow up.\n\nRegards,\n[Your name] | [Phone] | [Portfolio link]",
+   "instagram_dm": "Hi Example Cafe team! Your karaoke nights look like a lot of fun 🎤 I'm a web developer — couldn't find a website for you, so guests can't see the menu or book a table directly. Want me to send a quick free concept?",
+   "call_script": "Hi, am I speaking with the owner or manager of Example Cafe Cafe? My name is [Name], I'm a web developer here in Bangalore. I'll keep it short: I noticed you have great reviews for karaoke nights, but no website of your own — people find you through listing apps. I build simple cafe websites with menu, events and WhatsApp booking. Would it be okay if I WhatsApp you a free concept to look at? [If no: thank them, log 'Not Interested', don't call again.]",
+   "followup_1": "Hi again! Just following up on my earlier message about a website for Example Cafe Cafe. I can share a free one-page concept (menu + karaoke nights + WhatsApp booking) — shall I send it?",
+   "followup_2": "Hi, last note from me — if a website isn't a priority right now, no problem at all. If it ever is, I'm happy to help. All the best with the karaoke nights!"
+  },
+  "competitors": [
+   {
+    "competitor_name": "Xero Degrees",
+    "competitor_address": "127, KHB Colony, 5th Block, HSR Layout, Bengaluru 560095",
+    "competitor_google_maps_url": "https://www.google.com/maps/place/?q=place_id:ChIJm5PPtsEVrjsROhIXzm1Kmis",
+    "google_rating": 4.7,
+    "review_count": 8452,
+    "website_features": "Not verified",
+    "gap_vs_prospect": "Much larger review base; website not yet checked"
+   },
+   {
+    "competitor_name": "Yuki - Brewhouse and Kitchen",
+    "competitor_address": "A/4, 3rd Floor, 100 Feet Rd, 5th Block, HSR Layout, Bengaluru 560095",
+    "competitor_google_maps_url": "https://www.google.com/maps/place/?q=place_id:ChIJ-_FswFcVrjsRXts7ANneoIA",
+    "google_rating": 4.5,
+    "review_count": 2717,
+    "website_features": "Not verified"
+   }
+  ],
+  "sources": [
+   {
+    "information_field": "Address, phone, rating, review count",
+    "collected_value": "+91 90000 00000; 4.6 (2,094)",
+    "source_name": "Google Places",
+    "source_url": "https://www.google.com/maps/place/?q=place_id:EXAMPLE_PLACE_ID",
+    "verification_status": "Verified",
+    "confidence_level": "High",
+    "verification_date": "2026-12-11"
+   },
+   {
+    "information_field": "Phone (cross-check), hours",
+    "collected_value": "+91 90000 00000; 10:30 AM–11 PM",
+    "source_name": "yappe.in",
+    "source_url": "https://yappe.in/karnataka/bengaluru/marcopolo-cafe-koramangala/2122790",
+    "verification_status": "Corroborated",
+    "confidence_level": "High",
+    "verification_date": "2026-12-11"
+   },
+   {
+    "information_field": "Price for two",
+    "collected_value": "~₹2,000",
+    "source_name": "EazyDiner",
+    "source_url": "https://www.eazydiner.com/bengaluru/marco-polo-cafe-koramangala-south-bengaluru-674075",
+    "verification_status": "Single source",
+    "confidence_level": "Medium",
+    "verification_date": "2026-12-11"
+   },
+   {
+    "information_field": "Karaoke, dishes, review themes",
+    "collected_value": "Daily karaoke from 8 PM",
+    "source_name": "PlateLicker",
+    "source_url": "https://platelicker.talvinder.com/restaurants/marcopolo-cafe-koramangala",
+    "verification_status": "Single source",
+    "confidence_level": "Medium",
+    "verification_date": "2026-12-11"
+   },
+   {
+    "information_field": "Website (unofficial)",
+    "collected_value": "Demo site with different address — not official",
+    "source_name": "vercel.app demo",
+    "source_url": "https://my-website-rho-pink.vercel.app",
+    "verification_status": "Rejected as official",
+    "confidence_level": "Medium",
+    "research_notes": "Address 80 Feet Road does not match listing (4th B Cross)",
+    "verification_date": "2026-12-11"
+   }
+  ],
+  "_comment": "SYNTHETIC example showing every supported key. Replace all values with researched facts; never ship placeholder data.",
+  "instagram_url": "https://www.instagram.com/<handle-you-actually-opened>/",
+  "establishment_year": "2019",
+  "branches": "1",
+  "contact_page_url": "",
+  "photo_gallery_url": "",
+  "logo_image_url": ""
+ }
+]

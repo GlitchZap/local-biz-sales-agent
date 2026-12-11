@@ -1,0 +1,10 @@
+# your working data never goes to git
+website_sales_crm*.xlsx
+backups/
+*.skill
+leads*.json
+__pycache__/
+*.pyc
+.DS_Store
+~$*.xlsx
+!assets/website_sales_crm_template.xlsx
